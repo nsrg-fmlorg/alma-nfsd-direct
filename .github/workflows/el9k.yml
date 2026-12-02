@@ -10,6 +10,11 @@ on:
         description: run the NFS measurement
         type: boolean
         default: true
+      os:
+        description: which kernels to build
+        type: choice
+        options: [el9, c10s]
+        default: el9
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -21,25 +26,26 @@ jobs:
     timeout-minutes: 180
     strategy:
       fail-fast: false
+      # el9: AlmaLinux 9 and CentOS Stream 9 (the tree RHEL 9 merge requests
+      # go to), with 36 (upstream mainline only) or 46 (plus the fixes queued
+      # in nfsd-testing) patches of el9k/series.  c10s: CentOS Stream 10,
+      # which already carries the series, with 0, 1 (ace72c3d2632) or 11
+      # (plus the same fixes) patches of el10k/series.
       matrix:
-        # 36: upstream mainline only; 46: with the fixes queued in nfsd-testing
-        limit: [36, 46]
-        # alma: the AlmaLinux 9 kernel; c9s: the CentOS Stream 9 kernel that
-        # RHEL 9 merge requests are made against
-        os: [alma, c9s]
+        include: ${{ fromJSON(inputs.os == 'c10s' && '[{"os":"c10s","limit":0},{"os":"c10s","limit":1},{"os":"c10s","limit":11}]' || '[{"os":"alma","limit":36},{"os":"alma","limit":46},{"os":"c9s","limit":36},{"os":"c9s","limit":46}]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Boot AlmaLinux 9
         run: sh mainline/boot.sh
         env:
-          IMG: ${{ matrix.os == 'c9s' && 'https://cloud.centos.org/centos/9-stream/x86_64/images/CentOS-Stream-GenericCloud-9-latest.x86_64.qcow2' || 'https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/AlmaLinux-9-GenericCloud-latest.x86_64.qcow2' }}
+          IMG: ${{ matrix.os == 'c10s' && 'https://cloud.centos.org/centos/10-stream/x86_64/images/CentOS-Stream-GenericCloud-10-latest.x86_64.qcow2' || matrix.os == 'c9s' && 'https://cloud.centos.org/centos/9-stream/x86_64/images/CentOS-Stream-GenericCloud-9-latest.x86_64.qcow2' || 'https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/AlmaLinux-9-GenericCloud-latest.x86_64.qcow2' }}
           UD: el9k/user-data
           READY: test -f /var/tmp/ready
       - name: Build the kernel
         run: |
           cd $W
-          scp -q -r -i key -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $GITHUB_WORKSPACE/el9k $GITHUB_WORKSPACE/el9/run.sh $GITHUB_WORKSPACE/el9/bvec.bt $GITHUB_WORKSPACE/el9/dioal.sh $GITHUB_WORKSPACE/el9/dioal.c $GITHUB_WORKSPACE/el9/unaligned.sh $GITHUB_WORKSPACE/el9/rdmarep.sh root@127.0.0.1:/root/
-          $S 'LIMIT=${{ matrix.limit }} sh /root/el9k/build.sh'
+          scp -q -r -i key -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $GITHUB_WORKSPACE/el9k $GITHUB_WORKSPACE/el10k $GITHUB_WORKSPACE/el9/run.sh $GITHUB_WORKSPACE/el9/bvec.bt $GITHUB_WORKSPACE/el9/dioal.sh $GITHUB_WORKSPACE/el9/dioal.c $GITHUB_WORKSPACE/el9/unaligned.sh $GITHUB_WORKSPACE/el9/rdmarep.sh root@127.0.0.1:/root/
+          $S 'LIMIT=${{ matrix.limit }} SERIES=/root/${{ matrix.os == 'c10s' && 'el10k' || 'el9k' }}/series KTAG=${{ matrix.os == 'c10s' && 'kernel-6.12.0-290.el10' || '' }} sh /root/el9k/build.sh'
       - name: Reboot into it
         run: |
           cd $W
