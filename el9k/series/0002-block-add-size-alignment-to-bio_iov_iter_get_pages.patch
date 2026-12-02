@@ -3,7 +3,7 @@ From: Showta Ishizaki <zakinko@snowrabbit.org>
 Date: Thu, 12 Nov 2026 06:17:28 +0000
 Subject: [PATCH 02/37] block: add size alignment to bio_iov_iter_get_pages
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 commit 743bf2e0c49c835cb7c4e4ac7d5a2610587047be
 Author: Keith Busch <kbusch@kernel.org>

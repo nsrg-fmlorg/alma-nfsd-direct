@@ -3,7 +3,7 @@ From: Showta Ishizaki <zakinko@snowrabbit.org>
 Date: Wed, 11 Nov 2026 20:03:57 +0000
 Subject: [PATCH 27/37] NFSD: Add io_cache_{read,write} controls to debugfs
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 commit 6304affe45648294229d18cab2b4ba6d40045570
 Author: Mike Snitzer <snitzer@kernel.org>

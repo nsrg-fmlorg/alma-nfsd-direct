@@ -4,7 +4,7 @@ Date: Sat, 14 Nov 2026 03:21:36 +0000
 Subject: [PATCH 08/37] dm-io: clone the source bio instead of copying its
  biovec
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 commit 62dc37a819a5a5de5cba989ad9e96ee214b9253e
 Author: Keith Busch <kbusch@kernel.org>

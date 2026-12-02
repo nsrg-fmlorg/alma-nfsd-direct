@@ -4,7 +4,7 @@ Date: Sat, 14 Nov 2026 03:21:40 +0000
 Subject: [PATCH 13/37] block: restore the iterator when rejecting a misaligned
  bio
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 commit 40d070cbb1906896d6fd65c39722d2411830ed9f
 Author: Andrew Morton <akpm@linux-foundation.org>

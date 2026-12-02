@@ -4,7 +4,7 @@ Date: Wed, 11 Nov 2026 20:06:51 +0000
 Subject: [PATCH 34/37] nfsd: move nfsd_debugfs_init() after nfsd4_init_slabs()
  in init_nfsd()
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 commit 2c390c8a1764d67095fe444401861fac4c049362
 Author: Jeff Layton <jlayton@kernel.org>

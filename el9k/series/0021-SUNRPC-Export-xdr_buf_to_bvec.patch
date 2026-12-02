@@ -3,7 +3,7 @@ From: Showta Ishizaki <zakinko@snowrabbit.org>
 Date: Wed, 11 Nov 2026 20:02:17 +0000
 Subject: [PATCH 21/37] SUNRPC: Export xdr_buf_to_bvec()
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 commit 62bf165c04bfbba96af85ec649a435e38ff0b5b0
 Author: Chuck Lever <chuck.lever@oracle.com>

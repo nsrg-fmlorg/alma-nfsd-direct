@@ -4,7 +4,7 @@ Date: Wed, 11 Nov 2026 20:02:17 +0000
 Subject: [PATCH 20/37] SUNRPC: Convert svc_tcp_sendmsg to use bio_vecs
  directly
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 commit 2eb2b93581813b74c7174961126f6ec38eadb5a7
 Author: Chuck Lever <chuck.lever@oracle.com>

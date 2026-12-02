@@ -3,9 +3,9 @@ From: Showta Ishizaki <zakinko@snowrabbit.org>
 Date: Wed, 25 Nov 2026 09:22:06 +0900
 Subject: [PATCH 44/46] NFSD: Account for page_base in reply-space decisions
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
-Upstream Status: git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
+Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
 
 Conflicts: no nfsd_read_io_mode(), no trace events, and no minimum READ size
     for direct I/O (638e67a78f4b).

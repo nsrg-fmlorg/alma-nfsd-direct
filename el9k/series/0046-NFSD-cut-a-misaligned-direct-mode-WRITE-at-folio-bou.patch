@@ -3,9 +3,9 @@ From: Showta Ishizaki <zakinko@snowrabbit.org>
 Date: Wed, 25 Nov 2026 09:22:06 +0900
 Subject: [PATCH 46/46] NFSD: cut a misaligned direct-mode WRITE at folio boundaries
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
-Upstream Status: git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
+Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
 
 Conflicts: RHEL 9 has no mapping_min_folio_nrbytes(); the smallest folio is one
     page.

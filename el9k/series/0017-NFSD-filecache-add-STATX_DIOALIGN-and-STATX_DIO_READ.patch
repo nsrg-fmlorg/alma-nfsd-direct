@@ -4,7 +4,7 @@ Date: Thu, 12 Nov 2026 00:46:18 +0000
 Subject: [PATCH 17/37] NFSD: filecache: add STATX_DIOALIGN and
  STATX_DIO_READ_ALIGN support
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 commit d11f6cd1bb4a416b4515702d020a7480ac667f0f
 Author: Mike Snitzer <snitzer@kernel.org>

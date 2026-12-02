@@ -4,7 +4,7 @@ Date: Sat, 14 Nov 2026 03:21:39 +0000
 Subject: [PATCH 12/37] block: unpin all pages of a bvec in
  bio_iov_iter_align_down()
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 commit b91a661514f3a3ce5add42fc1f2eb17b61eacaca
 Author: Tal Zussman <tz2294@columbia.edu>

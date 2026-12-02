@@ -4,7 +4,7 @@ Date: Sat, 14 Nov 2026 03:21:39 +0000
 Subject: [PATCH 11/37] block: Fix start and length check added to
  iov_iter_extract_bvecs()
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 commit b0d8d56b7c93ed767eb4f2be9988e7b9dc023566
 Author: David Howells <dhowells@redhat.com>

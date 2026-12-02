@@ -3,9 +3,9 @@ From: Showta Ishizaki <zakinko@snowrabbit.org>
 Date: Wed, 25 Nov 2026 09:22:06 +0900
 Subject: [PATCH 43/46] SUNRPC: Account for page_base when encoding into the reply pages
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
-Upstream Status: git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
+Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
 
 Conflicts: no xdrgen_ctx in struct xdr_stream, so a client stream is told by
     xdr->rqst, which svcxdr_init_encode() leaves NULL.

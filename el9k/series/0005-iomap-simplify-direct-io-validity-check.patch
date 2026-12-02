@@ -3,7 +3,7 @@ From: Showta Ishizaki <zakinko@snowrabbit.org>
 Date: Thu, 12 Nov 2026 06:17:30 +0000
 Subject: [PATCH 05/37] iomap: simplify direct io validity check
 
-JIRA: https://issues.redhat.com/browse/RHEL-XXXXX
+JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 commit 7eac331869575d81eaa2dd68b19e7468f8fa93cb
 Author: Keith Busch <kbusch@kernel.org>
