@@ -10,13 +10,21 @@ W=/var/tmp/el9k
 S=$(cd "$(dirname "$0")" && pwd)
 mkdir -p $W && cd $W
 echo "== kernel $K"
-dnf -q download --source --enablerepo=baseos-source "kernel-$V" 2>/dev/null || {
-	R=$(sed 's/[^0-9.]//g' /etc/almalinux-release)
-	curl -fsSLO "https://vault.almalinux.org/$R/BaseOS/Source/Packages/kernel-$V.src.rpm"
-}
-rpm2cpio kernel-*.src.rpm | cpio -idm --quiet 'linux-*.tar.xz'
-T=$(ls linux-*.tar.xz); D=${T%.tar.xz}
-tar xJf $T
+if [ -f /etc/almalinux-release ]; then
+	dnf -q download --source --enablerepo=baseos-source "kernel-$V" 2>/dev/null || {
+		R=$(sed 's/[^0-9.]//g' /etc/almalinux-release)
+		curl -fsSLO "https://vault.almalinux.org/$R/BaseOS/Source/Packages/kernel-$V.src.rpm"
+	}
+	rpm2cpio kernel-*.src.rpm | cpio -idm --quiet 'linux-*.tar.xz'
+	T=$(ls linux-*.tar.xz); D=${T%.tar.xz}
+	tar xJf $T
+else
+	# CentOS Stream 9 tags every kernel it ships in its own tree, which is
+	# where a RHEL 9 merge request is made against.
+	D=centos-stream-9
+	git clone -q --depth 1 -b "kernel-$V" \
+	    https://gitlab.com/redhat/centos-stream/src/kernel/centos-stream-9.git $D
+fi
 cd $D
 # git apply works on a plain directory, outside any repository.
 n=0
