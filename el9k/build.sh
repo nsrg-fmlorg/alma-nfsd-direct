@@ -56,9 +56,13 @@ make -s olddefconfig
 # mounts then failed while sec=sys worked).  Force the GSS stack back on; the
 # Kconfig "select"s pull in the crypto it needs.  olddefconfig honours them.
 scripts/config -m SUNRPC_GSS -m RPCSEC_GSS_KRB5
+# RHEL 10 does not build soft-RoCE, so its config has no RDMA_RXE for
+# localmodconfig to keep; without it the NFS over RDMA rounds are skipped.
+scripts/config -m RDMA_RXE
 make -s olddefconfig
 grep -E '^CONFIG_(NFSD|SUNRPC_XPRT_RDMA|RDMA_RXE|NVME_TARGET_LOOP|XFS_FS|MD_RAID0|MD_RAID1|BLK_DEV_MD|BLK_DEV_DM|DM_MIRROR|SUNRPC_GSS|RPCSEC_GSS_KRB5)=' .config
 grep -q '^CONFIG_RPCSEC_GSS_KRB5=' .config || { echo "FAIL: RPCSEC_GSS_KRB5 not enabled"; exit 1; }
+grep -q '^CONFIG_RDMA_RXE=' .config || { echo "FAIL: RDMA_RXE not enabled"; exit 1; }
 time make -s -j$(nproc) bzImage modules
 make -s modules_install
 make -s install

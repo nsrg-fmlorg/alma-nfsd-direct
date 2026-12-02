@@ -12,7 +12,8 @@ B=/var/tmp/dioal
 S=$(cd "$(dirname "$0")" && pwd)
 mkdir -p $B && cd $B
 gcc -O2 -Wall -o dioal $S/dioal.c || { echo "FAIL: dioal does not build"; exit 1; }
-for i in 0 1 2 3 4; do truncate -s 256M img$i; done
+# 512M: xfsprogs 6 refuses a file system under 300MB.
+for i in 0 1 2 3 4; do truncate -s 512M img$i; done
 L0=$(losetup -f --show img0); L1=$(losetup -f --show img1); L2=$(losetup -f --show img2)
 L3=$(losetup -f --show img3); L4=$(losetup -f --show img4)
 modprobe dm-mod; modprobe dm-mirror; modprobe raid1
