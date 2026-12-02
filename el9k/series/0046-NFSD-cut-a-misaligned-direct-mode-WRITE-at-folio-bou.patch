@@ -1,16 +1,16 @@
-From 674bffa71959144a1808f3b577553f5ce513874b Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Showta Ishizaki <zakinko@snowrabbit.org>
-Date: Wed, 25 Nov 2026 09:22:06 +0900
-Subject: [PATCH 46/46] NFSD: cut a misaligned direct-mode WRITE at folio boundaries
+Date: Wed, 2 Dec 2026 04:06:13 +0000
+Subject: [PATCH 46/46] NFSD: cut a misaligned direct-mode WRITE at folio
+ boundaries
 
 JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
-Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
+Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-next)
+Conflicts: the smallest folio is PAGE_SIZE; mapping_min_folio_nrbytes()
+           is not in this tree.  The Documentation hunk is dropped.
 
-Conflicts: RHEL 9 has no mapping_min_folio_nrbytes(); the smallest folio is one
-    page.
-
-commit bf8ad632a5cd55514302531007c5d7fb91a1a88c
+commit 66849edf4e558e4a241b1fde8b16a68065a21248
 Author: Mike Snitzer <snitzer@kernel.org>
 Date:   Sat, 24 Oct 2026 15:12:22 -0400
 
@@ -83,10 +83,10 @@ Signed-off-by: Showta Ishizaki <zakinko@snowrabbit.org>
  1 file changed, 15 insertions(+), 2 deletions(-)
 
 diff --git a/fs/nfsd/vfs.c b/fs/nfsd/vfs.c
-index 99eccb3..227cf38 100644
+index dfd64860b634..de5cada29262 100644
 --- a/fs/nfsd/vfs.c
 +++ b/fs/nfsd/vfs.c
-@@ -1325,6 +1325,7 @@ nfsd_write_dio_iters_init(struct nfsd_file *nf, struct bio_vec *bvec,
+@@ -1332,6 +1332,7 @@ nfsd_write_dio_iters_init(struct nfsd_file *nf, struct bio_vec *bvec,
  	size_t prefix, middle, suffix;
  	loff_t offset = iocb->ki_pos;
  	unsigned int nsegs = 0;
@@ -94,7 +94,7 @@ index 99eccb3..227cf38 100644
  
  	/*
  	 * Check if direct I/O is feasible for this write request.
-@@ -1335,9 +1336,21 @@ nfsd_write_dio_iters_init(struct nfsd_file *nf, struct bio_vec *bvec,
+@@ -1342,9 +1343,21 @@ nfsd_write_dio_iters_init(struct nfsd_file *nf, struct bio_vec *bvec,
  	    unlikely(total < max(offset_align, mem_align)))
  		goto no_dio;
  
@@ -119,5 +119,5 @@ index 99eccb3..227cf38 100644
  	prefix = prefix_end - offset;
  	middle = middle_end - prefix_end;
 -- 
-2.54.0 (Apple Git-157)
+2.55.0
 

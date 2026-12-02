@@ -1,13 +1,17 @@
-From aaa790a112da9664f5e83d5f12c667f073e47be1 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Showta Ishizaki <zakinko@snowrabbit.org>
-Date: Wed, 25 Nov 2026 09:22:06 +0900
-Subject: [PATCH 38/46] SUNRPC: in svcauth_gss_wrap_integ() resync rq_next_page after the GSS wrap
+Date: Wed, 2 Dec 2026 04:06:09 +0000
+Subject: [PATCH 38/46] SUNRPC: in svcauth_gss_wrap_integ() resync rq_next_page
+ after the GSS wrap
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
 
 JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
-Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
+Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-next)
 
-commit 6cf7c5cb01e272b2e3ad8e58b13d361682311a52
+commit 706c70d2082d779986b65aaafc04241872a551d5
 Author: Abhinandan Ekande <aekande@redhat.com>
 Date:   Tue, 22 Sep 2026 09:48:58 -0400
 
@@ -21,7 +25,7 @@ Date:   Tue, 22 Sep 2026 09:48:58 -0400
     The GSS MIC is encoded later, after the last operation, and nothing resyncs
     rq_next_page after that. Because p == end, the MIC's xdr_reserve_space()
     falls into xdr_get_next_encode_buffer(), which increments page_ptr into
-    the next page \u2014 the page rq_next_page points at. After the send,
+    the next page — the page rq_next_page points at. After the send,
     svc_rqst_release_pages() releases only 'rq_next_page - rq_respages' pages,
     so that page sits one past the release range and is never released. The
     next reply from the same nfsd thread writes its MIC into the same physical
@@ -59,7 +63,7 @@ Signed-off-by: Showta Ishizaki <zakinko@snowrabbit.org>
  1 file changed, 3 insertions(+)
 
 diff --git a/net/sunrpc/auth_gss/svcauth_gss.c b/net/sunrpc/auth_gss/svcauth_gss.c
-index 962791e..b66dd5c 100644
+index 962791eee584..b66dd5c7ddb0 100644
 --- a/net/sunrpc/auth_gss/svcauth_gss.c
 +++ b/net/sunrpc/auth_gss/svcauth_gss.c
 @@ -1819,6 +1819,9 @@ static int svcauth_gss_wrap_integ(struct svc_rqst *rqstp)
@@ -73,5 +77,5 @@ index 962791e..b66dd5c 100644
  	return 0;
  
 -- 
-2.54.0 (Apple Git-157)
+2.55.0
 

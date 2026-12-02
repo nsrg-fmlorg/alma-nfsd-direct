@@ -1,17 +1,15 @@
-From 8fff3158a4466b3dc090b8e9ab0c03c87a3f2570 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Showta Ishizaki <zakinko@snowrabbit.org>
-Date: Wed, 25 Nov 2026 09:22:06 +0900
+Date: Wed, 2 Dec 2026 04:06:10 +0000
 Subject: [PATCH 39/46] nfsd: account for page_base when advancing rq_next_page
 
 JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
-Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
+Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-next)
 
-Conflicts: context only.
-
-commit 8611d8a8b92b92e8141fc29c683af9f2fc2ad7df
+commit ebaa4e456f872c3df18665af4c04b4c88f4bcd3c
 Author: Chuck Lever <cel@kernel.org>
-Date:   Sun, 04 Oct 2026 15:40:24 -0400
+Date:   Sun, 4 Oct 2026 15:40:24 -0400
 
     nfsd: account for page_base when advancing rq_next_page
 
@@ -54,7 +52,7 @@ Signed-off-by: Showta Ishizaki <zakinko@snowrabbit.org>
  3 files changed, 14 insertions(+), 7 deletions(-)
 
 diff --git a/fs/nfsd/nfs4xdr.c b/fs/nfsd/nfs4xdr.c
-index 7800b8a..4418b18 100644
+index 7800b8ad4290..4418b18dc4d2 100644
 --- a/fs/nfsd/nfs4xdr.c
 +++ b/fs/nfsd/nfs4xdr.c
 @@ -5801,6 +5801,7 @@ nfsd4_encode_operation(struct nfsd4_compoundres *resp, struct nfsd4_op *op)
@@ -65,7 +63,7 @@ index 7800b8a..4418b18 100644
  	nfsd4_enc encoder;
  
  	if (xdr_stream_encode_u32(xdr, op->opnum) != XDR_UNIT)
-@@ -5881,10 +5882,15 @@ release:
+@@ -5881,10 +5882,15 @@ nfsd4_encode_operation(struct nfsd4_compoundres *resp, struct nfsd4_op *op)
  		opdesc->op_release(&op->u);
  
  	/*
@@ -85,10 +83,10 @@ index 7800b8a..4418b18 100644
  
  /**
 diff --git a/fs/nfsd/vfs.c b/fs/nfsd/vfs.c
-index efb6e85..c635512 100644
+index 31aabdca9cec..7df78f2641e2 100644
 --- a/fs/nfsd/vfs.c
 +++ b/fs/nfsd/vfs.c
-@@ -1133,9 +1133,6 @@ nfsd_direct_read(struct svc_rqst *rqstp, struct svc_fh *fhp,
+@@ -1140,9 +1140,6 @@ nfsd_direct_read(struct svc_rqst *rqstp, struct svc_fh *fhp,
  	if (host_err >= 0) {
  		unsigned int pad = offset - dio_start;
  
@@ -98,7 +96,7 @@ index efb6e85..c635512 100644
  		/* Compute the count of bytes to be returned */
  		if (host_err > pad + *count)
  			host_err = *count;
-@@ -1143,6 +1140,10 @@ nfsd_direct_read(struct svc_rqst *rqstp, struct svc_fh *fhp,
+@@ -1150,6 +1147,10 @@ nfsd_direct_read(struct svc_rqst *rqstp, struct svc_fh *fhp,
  			host_err -= pad;
  		else
  			host_err = 0;
@@ -110,7 +108,7 @@ index efb6e85..c635512 100644
  		struct inode *inode = d_inode(fhp->fh_dentry);
  
 diff --git a/net/sunrpc/xdr.c b/net/sunrpc/xdr.c
-index 1eae381..d3ee866 100644
+index 1eae3819b823..d3ee866764d0 100644
 --- a/net/sunrpc/xdr.c
 +++ b/net/sunrpc/xdr.c
 @@ -189,8 +189,8 @@ int xdr_buf_to_bvec(struct bio_vec *bvec, unsigned int bvec_size,
@@ -124,5 +122,5 @@ index 1eae381..d3ee866 100644
  		offset = offset_in_page(xdr->page_base);
  		remaining = xdr->page_len;
 -- 
-2.54.0 (Apple Git-157)
+2.55.0
 

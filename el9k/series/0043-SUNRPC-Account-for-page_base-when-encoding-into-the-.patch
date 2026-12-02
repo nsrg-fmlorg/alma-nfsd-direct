@@ -1,18 +1,19 @@
-From 6229082e5371b3ffbc44a1d8215cc26032bff43b Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Showta Ishizaki <zakinko@snowrabbit.org>
-Date: Wed, 25 Nov 2026 09:22:06 +0900
-Subject: [PATCH 43/46] SUNRPC: Account for page_base when encoding into the reply pages
+Date: Wed, 2 Dec 2026 04:06:12 +0000
+Subject: [PATCH 43/46] SUNRPC: Account for page_base when encoding into the
+ reply pages
 
 JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
+Conflicts: a server reply stream is recognised by xdr->rqst being NULL,
+           as svcxdr_init_encode() sets it in this tree; xdr->xdrgen_ctx is
+           not in this tree.  nfsd4_read() context differs.
 
-Conflicts: no xdrgen_ctx in struct xdr_stream, so a client stream is told by
-    xdr->rqst, which svcxdr_init_encode() leaves NULL.
-
-commit efb47f601587f3588cbf665d2df293a5ad235c03
+commit eb4c35a67e697c6e8e3aba4239b1219a7c70bf89
 Author: Chuck Lever <cel@kernel.org>
-Date:   Mon, 09 Nov 2026 14:53:23 -0500
+Date:   Mon, 9 Nov 2026 14:53:23 -0500
 
     SUNRPC: Account for page_base when encoding into the reply pages
 
@@ -63,7 +64,7 @@ Signed-off-by: Showta Ishizaki <zakinko@snowrabbit.org>
  5 files changed, 87 insertions(+), 18 deletions(-)
 
 diff --git a/fs/nfsd/nfs4proc.c b/fs/nfsd/nfs4proc.c
-index ee6cafe..2c40c44 100644
+index 71385741bc10..31e47b77b37a 100644
 --- a/fs/nfsd/nfs4proc.c
 +++ b/fs/nfsd/nfs4proc.c
 @@ -998,7 +998,7 @@ nfsd4_read(struct svc_rqst *rqstp, struct nfsd4_compound_state *cstate,
@@ -76,7 +77,7 @@ index ee6cafe..2c40c44 100644
  
  	/* check stateid */
 diff --git a/fs/nfsd/nfs4xdr.c b/fs/nfsd/nfs4xdr.c
-index 807d229..8443465 100644
+index 807d229380a2..84434656e352 100644
 --- a/fs/nfsd/nfs4xdr.c
 +++ b/fs/nfsd/nfs4xdr.c
 @@ -4463,6 +4463,16 @@ static __be32 nfsd4_encode_readv(struct nfsd4_compoundres *resp,
@@ -96,7 +97,7 @@ index 807d229..8443465 100644
  	/*
  	 * svcxdr_encode_opaque_pages() is not used here because
  	 * we don't want to encode subsequent results in this
-@@ -5922,8 +5932,7 @@ release:
+@@ -5922,8 +5932,7 @@ nfsd4_encode_operation(struct nfsd4_compoundres *resp, struct nfsd4_op *op)
  
  	/*
  	 * Account for pages consumed while encoding this operation. The
@@ -107,10 +108,10 @@ index 807d229..8443465 100644
  	 */
  	next_page = xdr->buf->pages +
 diff --git a/fs/nfsd/vfs.c b/fs/nfsd/vfs.c
-index 9f71a28..d1b1fc9 100644
+index e372a3f038e4..00e26f8d62cb 100644
 --- a/fs/nfsd/vfs.c
 +++ b/fs/nfsd/vfs.c
-@@ -1172,9 +1172,9 @@ nfsd_direct_read(struct svc_rqst *rqstp, struct svc_fh *fhp,
+@@ -1179,9 +1179,9 @@ nfsd_direct_read(struct svc_rqst *rqstp, struct svc_fh *fhp,
   * offered to the read.
   *
   * A direct read leaves its alignment pad at the front of the pages and
@@ -124,7 +125,7 @@ index 9f71a28..d1b1fc9 100644
   * Returns nfs_ok on success, otherwise an nfserr stat value is
   * returned.
 diff --git a/fs/nfsd/xdr4.h b/fs/nfsd/xdr4.h
-index 26d3c10..d03ae69 100644
+index 26d3c10afa05..d03ae6997363 100644
 --- a/fs/nfsd/xdr4.h
 +++ b/fs/nfsd/xdr4.h
 @@ -920,6 +920,37 @@ bool nfsd4_mach_creds_match(struct nfs4_client *cl, struct svc_rqst *rqstp);
@@ -166,7 +167,7 @@ index 26d3c10..d03ae69 100644
  void nfsd4_encode_replay(struct xdr_stream *xdr, struct nfsd4_op *op);
  __be32 nfsd4_encode_fattr_to_buf(__be32 **p, int words,
 diff --git a/net/sunrpc/xdr.c b/net/sunrpc/xdr.c
-index d3ee866..9edab20 100644
+index d3ee866764d0..9edab20c3399 100644
 --- a/net/sunrpc/xdr.c
 +++ b/net/sunrpc/xdr.c
 @@ -1050,21 +1050,48 @@ EXPORT_SYMBOL_GPL(__xdr_commit_encode);
@@ -269,5 +270,5 @@ index d3ee866..9edab20 100644
  	buf->len = len;
  	xdr->p = head->iov_base + head->iov_len;
 -- 
-2.54.0 (Apple Git-157)
+2.55.0
 

@@ -1,18 +1,21 @@
-From deb161b748a0f1af2dd0036cdc87e1570cb76475 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Showta Ishizaki <zakinko@snowrabbit.org>
-Date: Wed, 25 Nov 2026 09:22:06 +0900
+Date: Wed, 2 Dec 2026 04:06:12 +0000
 Subject: [PATCH 44/46] NFSD: Account for page_base in reply-space decisions
 
 JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
+Conflicts: the global nfsd_io_cache_read stands in for
+           nfsd_read_io_mode().  The head_full and reply_full tracepoints are
+           dropped.  nfsd4_direct_read_fits() does not return early for a
+           count below offset_align: this tree has no too_small refusal, so
+           such a READ still goes direct and needs the reply-space check.
+           The Documentation hunk is dropped.
 
-Conflicts: no nfsd_read_io_mode(), no trace events, and no minimum READ size
-    for direct I/O (638e67a78f4b).
-
-commit 87ae90bfb274bd9780b85d327e6fdb08f194b1de
+commit a3f8e64c9c28f3ab7708547c57fd6e6f35ada352
 Author: Chuck Lever <cel@kernel.org>
-Date:   Mon, 09 Nov 2026 14:53:27 -0500
+Date:   Mon, 9 Nov 2026 14:53:27 -0500
 
     NFSD: Account for page_base in reply-space decisions
 
@@ -43,7 +46,7 @@ Signed-off-by: Showta Ishizaki <zakinko@snowrabbit.org>
  3 files changed, 49 insertions(+), 13 deletions(-)
 
 diff --git a/fs/nfsd/nfs4proc.c b/fs/nfsd/nfs4proc.c
-index 2c40c44..cbdee4a 100644
+index 31e47b77b37a..007ebe92ea81 100644
 --- a/fs/nfsd/nfs4proc.c
 +++ b/fs/nfsd/nfs4proc.c
 @@ -998,7 +998,7 @@ nfsd4_read(struct svc_rqst *rqstp, struct nfsd4_compound_state *cstate,
@@ -56,10 +59,10 @@ index 2c40c44..cbdee4a 100644
  
  	/* check stateid */
 diff --git a/fs/nfsd/nfs4xdr.c b/fs/nfsd/nfs4xdr.c
-index 8443465..e4da89d 100644
+index 84434656e352..e4da89da0b56 100644
 --- a/fs/nfsd/nfs4xdr.c
 +++ b/fs/nfsd/nfs4xdr.c
-@@ -4428,6 +4428,48 @@ out_err:
+@@ -4428,6 +4428,48 @@ static __be32 nfsd4_encode_splice_read(
  	return nfserr;
  }
  
@@ -125,10 +128,10 @@ index 8443465..e4da89d 100644
  
  	nfserr = nfsd_iter_read(resp->rqstp, read->rd_fhp, read->rd_nf,
 diff --git a/fs/nfsd/vfs.c b/fs/nfsd/vfs.c
-index d1b1fc9..54ff41b 100644
+index 00e26f8d62cb..1fa2c1e87482 100644
 --- a/fs/nfsd/vfs.c
 +++ b/fs/nfsd/vfs.c
-@@ -1167,8 +1167,8 @@ nfsd_direct_read(struct svc_rqst *rqstp, struct svc_fh *fhp,
+@@ -1174,8 +1174,8 @@ nfsd_direct_read(struct svc_rqst *rqstp, struct svc_fh *fhp,
   *
   * Some filesystems or situations cannot use nfsd_splice_read. This
   * function is the slightly less-performant fallback for those cases.
@@ -139,7 +142,7 @@ index d1b1fc9..54ff41b 100644
   * offered to the read.
   *
   * A direct read leaves its alignment pad at the front of the pages and
-@@ -1184,8 +1184,9 @@ __be32 nfsd_iter_read(struct svc_rqst *rqstp, struct svc_fh *fhp,
+@@ -1191,8 +1191,9 @@ __be32 nfsd_iter_read(struct svc_rqst *rqstp, struct svc_fh *fhp,
  		      u32 *eof, bool dio_ok)
  {
  	struct xdr_buf *buf = &rqstp->rq_res;
@@ -152,5 +155,5 @@ index d1b1fc9..54ff41b 100644
  	unsigned long v, total;
  	struct iov_iter iter;
 -- 
-2.54.0 (Apple Git-157)
+2.55.0
 

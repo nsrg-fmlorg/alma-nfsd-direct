@@ -1,20 +1,24 @@
-From 77cefb08f6eceb4af9d8eab2ba27390cca18e062 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Showta Ishizaki <zakinko@snowrabbit.org>
-Date: Wed, 25 Nov 2026 09:22:06 +0900
-Subject: [PATCH 42/46] NFSD: Place a word-unaligned direct READ's XDR pad in the tail
+Date: Wed, 2 Dec 2026 04:06:11 +0000
+Subject: [PATCH 42/46] NFSD: Place a word-unaligned direct READ's XDR pad in
+ the tail
 
 JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
 Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
+Conflicts: the global nfsd_io_cache_read stands in for
+           nfsd_read_io_mode(), as this tree has no per-export I/O modes.
+           The nfsd_read_dio_head_full tracepoint is dropped; its event class
+           is not in this tree.  In nfsd4_encode_splice_read() this tree
+           still encodes the pages before svc_encode_result_payload() and
+           advances xdr->end from xdr->end; the helper replaces that code
+           with upstream's order and bound.  The Documentation hunk is
+           dropped; nfsd-io-modes.rst is not in this tree.
 
-Conflicts: no nfsd_read_io_mode() and no nfsd_read_dio trace events. The
-    splice path also takes the space_left computation from d0dfbddf7421
-    ("nfsd: fix XDR tail bounds after spliced READ"), which is part of the
-    helper, and nfserr_io from f14f54fb7d4f.
-
-commit e7ca728c427465c9dc60d00f8d8a9eb6bead6a8e
+commit f32bf18b407f04fed88e81eb582d0209b483a68b
 Author: Chuck Lever <cel@kernel.org>
-Date:   Mon, 09 Nov 2026 14:53:22 -0500
+Date:   Mon, 9 Nov 2026 14:53:22 -0500
 
     NFSD: Place a word-unaligned direct READ's XDR pad in the tail
 
@@ -47,7 +51,7 @@ Signed-off-by: Showta Ishizaki <zakinko@snowrabbit.org>
  1 file changed, 66 insertions(+), 23 deletions(-)
 
 diff --git a/fs/nfsd/nfs4xdr.c b/fs/nfsd/nfs4xdr.c
-index 6a60b1d..807d229 100644
+index 6a60b1ddaad6..807d229380a2 100644
 --- a/fs/nfsd/nfs4xdr.c
 +++ b/fs/nfsd/nfs4xdr.c
 @@ -4333,6 +4333,49 @@ nfsd4_encode_open_downgrade(struct nfsd4_compoundres *resp, __be32 nfserr,
@@ -185,5 +189,5 @@ index 6a60b1d..807d229 100644
  	 * svcxdr_encode_opaque_pages() is not used here because
  	 * we don't want to encode subsequent results in this
 -- 
-2.54.0 (Apple Git-157)
+2.55.0
 

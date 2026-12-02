@@ -1,13 +1,14 @@
-From 0b7286eb63ff4cb5a13513fdf96ee24bc337707f Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Showta Ishizaki <zakinko@snowrabbit.org>
-Date: Wed, 25 Nov 2026 09:22:05 +0900
-Subject: [PATCH 37/46] nfsd: fix READ payload landing one page ahead of the XDR accounting
+Date: Wed, 2 Dec 2026 04:06:09 +0000
+Subject: [PATCH 37/46] nfsd: fix READ payload landing one page ahead of the
+ XDR accounting
 
 JIRA: https://redhat.atlassian.net/browse/RHEL-307086
 
-Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-testing)
+Upstream Status: https://git.kernel.org/pub/scm/linux/kernel/git/cel/linux.git (nfsd-next)
 
-commit ad5b0e8f4f57f9bf9b4c9b865d9604c3b49641fb
+commit 93eb481f174d7f2dbb8d8e0d9383a9f219fe4aff
 Author: Dairui Zhang <zhangdairui@gmail.com>
 Date:   Tue, 29 Sep 2026 03:14:22 +0800
 
@@ -37,6 +38,7 @@ Date:   Tue, 29 Sep 2026 03:14:22 +0800
     Cc: stable@vger.kernel.org
     Suggested-by: Chuck Lever <cel@kernel.org>
     Reported-by: Dairui Zhang <zhangdairui@gmail.com>
+    Assisted-by: LLM
     Signed-off-by: Dairui Zhang <zhangdairui@gmail.com>
     Link: https://patch.msgid.link/20260929162752.1895270-1-zhangdairui@gmail.com
     Signed-off-by: Chuck Lever <cel@kernel.org>
@@ -47,7 +49,7 @@ Signed-off-by: Showta Ishizaki <zakinko@snowrabbit.org>
  1 file changed, 3 insertions(+)
 
 diff --git a/fs/nfsd/nfs4xdr.c b/fs/nfsd/nfs4xdr.c
-index a4965dc..7800b8a 100644
+index a4965dc74344..7800b8ad4290 100644
 --- a/fs/nfsd/nfs4xdr.c
 +++ b/fs/nfsd/nfs4xdr.c
 @@ -4414,6 +4414,9 @@ static __be32 nfsd4_encode_readv(struct nfsd4_compoundres *resp,
@@ -61,5 +63,5 @@ index a4965dc..7800b8a 100644
  				read->rd_offset, &maxcount, base,
  				&read->rd_eof);
 -- 
-2.54.0 (Apple Git-157)
+2.55.0
 
