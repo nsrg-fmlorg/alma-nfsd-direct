@@ -47,7 +47,7 @@ jobs:
         run: |
           cd $W
           scp -q -r -i key -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $GITHUB_WORKSPACE/el9k $GITHUB_WORKSPACE/el10k $GITHUB_WORKSPACE/el10a $GITHUB_WORKSPACE/el9/run.sh $GITHUB_WORKSPACE/el9/bvec.bt $GITHUB_WORKSPACE/el9/dioal.sh $GITHUB_WORKSPACE/el9/dioal.c $GITHUB_WORKSPACE/el9/unaligned.sh $GITHUB_WORKSPACE/el9/rdmarep.sh root@127.0.0.1:/root/
-          $S 'LIMIT=${{ matrix.limit }} SERIES=/root/${{ matrix.os == 'c10s' && 'el10k' || matrix.os == 'a10' && 'el10a' || 'el9k' }}/series KTAG=${{ matrix.os == 'c10s' && 'kernel-6.12.0-290.el10' || '' }} sh /root/el9k/build.sh'
+          $S 'LIMIT=${{ matrix.limit }} SERIES=/root/${{ matrix.os == 'c10s' && 'el10k' || matrix.os == 'a10' && 'el10a' || 'el9k' }}/series KTAG=${{ matrix.os == 'c10s' && 'kernel-6.12.0-290.el10' || '' }} SRCVER=${{ matrix.os == 'a10' && '6.12.0-264.27.1.el10_3' || '' }} sh /root/el9k/build.sh'
       - name: Reboot into it
         run: |
           cd $W

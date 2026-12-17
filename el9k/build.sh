@@ -5,7 +5,9 @@
 # loads, so that the build fits in a CI job.
 set -eu
 K=$(uname -r)
-V=${K%.x86_64}
+# SRCVER builds a later kernel of the same release than the image boots,
+# from its own source with the running kernel's config.
+V=${SRCVER:-${K%.x86_64}}
 W=/var/tmp/el9k
 S=$(cd "$(dirname "$0")" && pwd)
 mkdir -p $W && cd $W
@@ -15,9 +17,18 @@ if [ -f /etc/almalinux-release ]; then
 		R=$(sed 's/[^0-9.]//g' /etc/almalinux-release)
 		curl -fsSLO "https://vault.almalinux.org/$R/BaseOS/Source/Packages/kernel-$V.src.rpm"
 	}
-	rpm2cpio kernel-*.src.rpm | cpio -idm --quiet 'linux-*.tar.xz'
-	T=$(ls linux-*.tar.xz); D=${T%.tar.xz}
-	tar xJf $T
+	# The tarball is the base of the minor release (tarfile_release in the
+	# spec); the z-stream and AlmaLinux's own changes are patches applied
+	# in %prep.  Extracting the tarball alone built an older nfsd than the
+	# kernel named, so let rpmbuild prepare the tree.
+	dnf -y -q install rpm-build >/dev/null
+	rpm -i --define "_topdir $W/rpm" kernel-$V.src.rpm
+	rpmbuild -bp --nodeps --define "_topdir $W/rpm" $W/rpm/SPECS/kernel.spec >$W/prep.log 2>&1 ||
+	    { tail -20 $W/prep.log; exit 1; }
+	D=$(ls -d $W/rpm/BUILD/kernel-*/linux-*/ | head -1)
+	echo "== prepared $D"
+	grep -h '^EXTRAVERSION\|^SUBLEVEL' $D/Makefile
+	grep -h '^RHEL_RELEASE\b\|^RHEL_MINOR' $D/Makefile.rhelver 2>/dev/null || true
 else
 	# CentOS Stream tags every kernel it ships in its own tree, which is
 	# where a RHEL merge request is made against.
