@@ -24,7 +24,7 @@ if [ -f /etc/almalinux-release ]; then
 	dnf -y -q install rpm-build >/dev/null
 	rpm -i --define "_topdir $W/rpm" kernel-$V.src.rpm
 	rpmbuild -bp --nodeps --define "_topdir $W/rpm" $W/rpm/SPECS/kernel.spec >$W/prep.log 2>&1 ||
-	    { tail -20 $W/prep.log; exit 1; }
+	    { tail -60 $W/prep.log; exit 1; }
 	D=$(ls -d $W/rpm/BUILD/kernel-*/linux-*/ | head -1)
 	echo "== prepared $D"
 	grep -h '^EXTRAVERSION\|^SUBLEVEL' $D/Makefile

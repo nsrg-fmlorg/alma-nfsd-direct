@@ -44,6 +44,7 @@ jobs:
           UD: el9k/user-data
           READY: test -f /var/tmp/ready
       - name: Build the kernel
+        id: build
         run: |
           cd $W
           scp -q -r -i key -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $GITHUB_WORKSPACE/el9k $GITHUB_WORKSPACE/el10k $GITHUB_WORKSPACE/el10a $GITHUB_WORKSPACE/el9/run.sh $GITHUB_WORKSPACE/el9/bvec.bt $GITHUB_WORKSPACE/el9/dioal.sh $GITHUB_WORKSPACE/el9/dioal.c $GITHUB_WORKSPACE/el9/unaligned.sh $GITHUB_WORKSPACE/el9/rdmarep.sh root@127.0.0.1:/root/
@@ -65,13 +66,13 @@ jobs:
           cd $W
           $S 'sh /root/dioal.sh'
       - name: Repeated direct READs (RDMA, TCP, md)
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         timeout-minutes: 60
         run: |
           cd $W
           $S 'N=0 sh /root/rdmarep.sh' || { $S 'dmesg | tail -60'; exit 1; }
       - name: Unaligned READs
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         timeout-minutes: 40
         run: |
           cd $W
