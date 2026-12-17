@@ -21,7 +21,7 @@ if [ -f /etc/almalinux-release ]; then
 	# spec); the z-stream and AlmaLinux's own changes are patches applied
 	# in %prep.  Extracting the tarball alone built an older nfsd than the
 	# kernel named, so let rpmbuild prepare the tree.
-	dnf -y -q install rpm-build >/dev/null
+	dnf -y -q install rpm-build python3-rpm-macros >/dev/null
 	rpm -i --define "_topdir $W/rpm" kernel-$V.src.rpm
 	rpmbuild -bp --nodeps --define "_topdir $W/rpm" $W/rpm/SPECS/kernel.spec >$W/prep.log 2>&1 ||
 	    { tail -60 $W/prep.log; exit 1; }
