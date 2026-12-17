@@ -31,7 +31,8 @@ jobs:
       # in nfsd-testing) patches of el9k/series.  c10s: CentOS Stream 10,
       # which already carries the series, with 0, 1 (ace72c3d2632) or 11
       # (plus the same fixes) patches of el10k/series.  a10: AlmaLinux 10,
-      # its own kernel with the same 0, 1 or 11 patches.
+      # its own kernel with 0, 1 or 11 patches of el10a/series, which is
+      # el10k/series with 0011 adjusted for the older 10.3 kernel.
       matrix:
         include: ${{ fromJSON(inputs.os == 'c10s' && '[{"os":"c10s","limit":0},{"os":"c10s","limit":1},{"os":"c10s","limit":11}]' || inputs.os == 'a10' && '[{"os":"a10","limit":0},{"os":"a10","limit":1},{"os":"a10","limit":11}]' || '[{"os":"alma","limit":36},{"os":"alma","limit":46},{"os":"c9s","limit":36},{"os":"c9s","limit":46}]') }}
     steps:
@@ -45,8 +46,8 @@ jobs:
       - name: Build the kernel
         run: |
           cd $W
-          scp -q -r -i key -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $GITHUB_WORKSPACE/el9k $GITHUB_WORKSPACE/el10k $GITHUB_WORKSPACE/el9/run.sh $GITHUB_WORKSPACE/el9/bvec.bt $GITHUB_WORKSPACE/el9/dioal.sh $GITHUB_WORKSPACE/el9/dioal.c $GITHUB_WORKSPACE/el9/unaligned.sh $GITHUB_WORKSPACE/el9/rdmarep.sh root@127.0.0.1:/root/
-          $S 'LIMIT=${{ matrix.limit }} SERIES=/root/${{ (matrix.os == 'c10s' || matrix.os == 'a10') && 'el10k' || 'el9k' }}/series KTAG=${{ matrix.os == 'c10s' && 'kernel-6.12.0-290.el10' || '' }} sh /root/el9k/build.sh'
+          scp -q -r -i key -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $GITHUB_WORKSPACE/el9k $GITHUB_WORKSPACE/el10k $GITHUB_WORKSPACE/el10a $GITHUB_WORKSPACE/el9/run.sh $GITHUB_WORKSPACE/el9/bvec.bt $GITHUB_WORKSPACE/el9/dioal.sh $GITHUB_WORKSPACE/el9/dioal.c $GITHUB_WORKSPACE/el9/unaligned.sh $GITHUB_WORKSPACE/el9/rdmarep.sh root@127.0.0.1:/root/
+          $S 'LIMIT=${{ matrix.limit }} SERIES=/root/${{ matrix.os == 'c10s' && 'el10k' || matrix.os == 'a10' && 'el10a' || 'el9k' }}/series KTAG=${{ matrix.os == 'c10s' && 'kernel-6.12.0-290.el10' || '' }} sh /root/el9k/build.sh'
       - name: Reboot into it
         run: |
           cd $W
