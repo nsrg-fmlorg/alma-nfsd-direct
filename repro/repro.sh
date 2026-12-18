@@ -16,9 +16,13 @@
 #           drop       echo 1 > drop_caches just before the allocation
 #           direct     nfsd io_cache_read/io_cache_write = 2 (direct), on a
 #                      kernel that has them
-#   DATA_GB=n  data written and read back (default: twice the RAM)
+#   DATA_GB=n  data written first, to fill memory (default: the size of RAM)
+#   WRITERS=n  parallel writers kept running afterwards (default 4)
+#   LOAD_MIN=n minutes of that load, with an allocation tried every 30 s
+#              (default 10)
 #   SMALL=n    small files made on the server next to each 1 GiB file
-#              (default 200000).  An archive holds many files, and the XFS
+#              (default 10000, which leaves slab near the 4% of memory
+#              seen on the archive server).  An archive holds many files, and the XFS
 #              inodes and dentries they leave in slab are what cannot be
 #              moved when the kernel tries to make room for a large block.
 set -eu
@@ -29,9 +33,13 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 EXP=/srv/repro-export
 MNT=/mnt/repro-nfs
 RAM_GB=$(awk '/^MemTotal/ { printf "%d", $2 / 1048576 + 1 }' /proc/meminfo)
-DATA_GB=${DATA_GB:-$((RAM_GB * 2))}
+DATA_GB=${DATA_GB:-$RAM_GB}
 FILE_GB=1
-SMALL=${SMALL:-200000}
+SMALL=${SMALL:-10000}
+# The archive server writes all day (about 200 MB/s) and reads almost
+# nothing, so the allocation has to be tried while writes go on.
+WRITERS=${WRITERS:-4}
+LOAD_MIN=${LOAD_MIN:-10}
 
 log() { echo "== $*"; }
 high_order_free() {
@@ -83,7 +91,7 @@ sync; echo 3 > /proc/sys/vm/drop_caches
 snapshot "before"
 try_alloc
 
-# Archive traffic: write the files, then read them all back.
+# Fill memory with written data, leaving small files beside it.
 i=0
 while [ $i -lt "$DATA_GB" ]; do
 	dd if=/dev/urandom of="$MNT/f$i" bs=1M count=$((FILE_GB * 1024)) oflag=direct status=none
@@ -91,17 +99,40 @@ while [ $i -lt "$DATA_GB" ]; do
 	(cd "$EXP/d$i" && seq "$SMALL" | xargs touch)
 	i=$((i + 1))
 done
-snapshot "after writing"
+snapshot "after filling"
 log "slab: $(awk '/^(SReclaimable|SUnreclaim):/ { printf "%s %d MiB  ", $1, $2 / 1024 }' /proc/meminfo)"
-i=0
-while [ $i -lt "$DATA_GB" ]; do
-	dd if="$MNT/f$i" of=/dev/null bs=1M iflag=direct status=none
-	i=$((i + 1))
-done
-snapshot "after reading"
 
-[ "$MODE" = drop ] && { sync; echo 1 > /proc/sys/vm/drop_caches; snapshot "after drop_caches"; }
-try_alloc
+# Keep writing new files in the background, as the clients do.
+touch /run/repro-load
+w=0
+while [ $w -lt "$WRITERS" ]; do
+	(
+		n=0
+		while [ -f /run/repro-load ]; do
+			dd if=/dev/zero of="$MNT/w$w.$n" bs=1M count=1024 oflag=direct status=none
+			rm -f "$MNT/w$w.$((n - 1))"
+			n=$((n + 1))
+		done
+	) &
+	w=$((w + 1))
+done
+ok=0
+total=0
+end=$(($(date +%s) + LOAD_MIN * 60))
+while [ "$(date +%s)" -lt "$end" ]; do
+	sleep 30
+	[ "$MODE" = drop ] && { sync; echo 1 > /proc/sys/vm/drop_caches; }
+	dmesg -C
+	insmod "$HERE/order7.ko" order=7 tries=1 2>/dev/null || true
+	total=$((total + 1))
+	dmesg | grep -q '1 of 1 allocations succeeded' && ok=$((ok + 1))
+	dmesg | grep -m1 'page allocation failure' || true
+done
+snapshot "under load"
+rm -f /run/repro-load
+wait
+log "allocations during the load: $ok of $total succeeded"
+
 
 # Put things back.
 umount "$MNT"
