@@ -17,6 +17,10 @@
 #           direct     nfsd io_cache_read/io_cache_write = 2 (direct), on a
 #                      kernel that has them
 #   DATA_GB=n  data written and read back (default: twice the RAM)
+#   SMALL=n    small files made on the server next to each 1 GiB file
+#              (default 200000).  An archive holds many files, and the XFS
+#              inodes and dentries they leave in slab are what cannot be
+#              moved when the kernel tries to make room for a large block.
 set -eu
 
 DEV=${1:?usage: sh repro.sh DEV [MODE]}
@@ -27,6 +31,7 @@ MNT=/mnt/repro-nfs
 RAM_GB=$(awk '/^MemTotal/ { printf "%d", $2 / 1048576 + 1 }' /proc/meminfo)
 DATA_GB=${DATA_GB:-$((RAM_GB * 2))}
 FILE_GB=1
+SMALL=${SMALL:-200000}
 
 log() { echo "== $*"; }
 high_order_free() {
@@ -82,9 +87,12 @@ try_alloc
 i=0
 while [ $i -lt "$DATA_GB" ]; do
 	dd if=/dev/urandom of="$MNT/f$i" bs=1M count=$((FILE_GB * 1024)) oflag=direct status=none
+	mkdir "$EXP/d$i"
+	(cd "$EXP/d$i" && seq "$SMALL" | xargs touch)
 	i=$((i + 1))
 done
 snapshot "after writing"
+log "slab: $(awk '/^(SReclaimable|SUnreclaim):/ { printf "%s %d MiB  ", $1, $2 / 1024 }' /proc/meminfo)"
 i=0
 while [ $i -lt "$DATA_GB" ]; do
 	dd if="$MNT/f$i" of=/dev/null bs=1M iflag=direct status=none
@@ -98,6 +106,7 @@ try_alloc
 # Put things back.
 umount "$MNT"
 exportfs -u 127.0.0.1:"$EXP"
+systemctl stop nfs-server
 umount "$EXP"
 sysctl -q vm.min_free_kbytes="$MINFREE0" vm.compaction_proactiveness="$PROACT0"
 [ "$MODE" = direct ] && { echo 0 > /sys/kernel/debug/nfsd/io_cache_read; echo 0 > /sys/kernel/debug/nfsd/io_cache_write; }
