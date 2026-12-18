@@ -26,11 +26,14 @@ jobs:
           READY: test -f /var/tmp/ready
       - name: Copy the kit
         run: |
-          tar -C repro -cf - order7.c Makefile repro.sh | $S 'mkdir -p /root/repro && tar -C /root/repro -xf -'
+          tar -C repro -cf - order7.c Makefile repro.sh > $RUNNER_TEMP/kit.tar
+          cd $W
+          $S 'mkdir -p /root/repro && tar -C /root/repro -xf -' < $RUNNER_TEMP/kit.tar
           $S 'cd /root/repro && make -s && ls -l order7.ko'
       - name: Run
         timeout-minutes: 70
         run: |
+          cd $W
           # A loop device with direct I/O, so the backing file adds no cache
           # of its own.
           $S 'truncate -s 22G /var/tmp/disk && losetup --direct-io=on -f --show /var/tmp/disk > /var/tmp/loopdev'
