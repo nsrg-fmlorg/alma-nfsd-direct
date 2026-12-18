@@ -1,0 +1,39 @@
+name: order-7 allocation after NFS archive traffic
+
+on:
+  push:
+    branches: [repro-order7]
+    paths: [repro/**, .github/workflows/repro-order7.yml]
+
+env:
+  MODES: stock drop minfree proactive
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Boot AlmaLinux 9
+        run: sh mainline/boot.sh
+        env:
+          IMG: https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/AlmaLinux-9-GenericCloud-latest.x86_64.qcow2
+          UD: repro/user-data
+          READY: test -f /var/tmp/ready
+      - name: Copy the kit
+        run: |
+          tar -C repro -cf - order7.c Makefile repro.sh | $S 'mkdir -p /root/repro && tar -C /root/repro -xf -'
+          $S 'cd /root/repro && make -s && ls -l order7.ko'
+      - name: Run
+        timeout-minutes: 70
+        run: |
+          # A loop device with direct I/O, so the backing file adds no cache
+          # of its own.
+          $S 'truncate -s 22G /var/tmp/disk && losetup --direct-io=on -f --show /var/tmp/disk > /var/tmp/loopdev'
+          for m in $MODES; do
+            $S "cd /root/repro && sh repro.sh \$(cat /var/tmp/loopdev) $m"
+          done
