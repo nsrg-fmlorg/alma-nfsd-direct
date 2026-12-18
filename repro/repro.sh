@@ -25,6 +25,9 @@
 #              seen on the archive server).  An archive holds many files, and the XFS
 #              inodes and dentries they leave in slab are what cannot be
 #              moved when the kernel tries to make room for a large block.
+#   FRAG=n     before filling, pin one unmovable page in every 64 across n%
+#              of free memory (frag.ko), standing in for the scatter months
+#              of uptime leave behind (default 0, off)
 set -eu
 
 DEV=${1:?usage: sh repro.sh DEV [MODE]}
@@ -36,6 +39,7 @@ RAM_GB=$(awk '/^MemTotal/ { printf "%d", $2 / 1048576 + 1 }' /proc/meminfo)
 DATA_GB=${DATA_GB:-$RAM_GB}
 FILE_GB=1
 SMALL=${SMALL:-10000}
+FRAG=${FRAG:-0}
 # The archive server writes all day (about 200 MB/s) and reads almost
 # nothing, so the allocation has to be tried while writes go on.
 WRITERS=${WRITERS:-4}
@@ -55,9 +59,9 @@ try_alloc() {
 	dmesg | grep -E 'order7:|page allocation failure' | head -3
 }
 
-[ -f "$HERE/order7.ko" ] || make -s -C "$HERE"
+[ -f "$HERE/frag.ko" ] || make -s -C "$HERE"
 
-log "kernel $(uname -r), RAM ${RAM_GB} GiB, data ${DATA_GB} GiB, mode $MODE"
+log "kernel $(uname -r), RAM ${RAM_GB} GiB, data ${DATA_GB} GiB, mode $MODE, frag $FRAG%"
 
 # Server: XFS on DEV, exported; client: NFSv4.2 over loopback.
 umount "$MNT" 2>/dev/null || true
@@ -90,6 +94,13 @@ esac
 sync; echo 3 > /proc/sys/vm/drop_caches
 snapshot "before"
 try_alloc
+if [ "$FRAG" -gt 0 ]; then
+	dmesg -C
+	insmod "$HERE/frag.ko" pct="$FRAG"
+	dmesg | grep 'frag:'
+	snapshot "after frag"
+	try_alloc
+fi
 
 # Fill memory with written data, leaving small files beside it.
 i=0
@@ -139,6 +150,7 @@ umount "$MNT"
 exportfs -u 127.0.0.1:"$EXP"
 systemctl stop nfs-server
 umount "$EXP"
+[ "$FRAG" -gt 0 ] && rmmod frag
 sysctl -q vm.min_free_kbytes="$MINFREE0" vm.compaction_proactiveness="$PROACT0"
 [ "$MODE" = direct ] && { echo 0 > /sys/kernel/debug/nfsd/io_cache_read; echo 0 > /sys/kernel/debug/nfsd/io_cache_write; }
 log done

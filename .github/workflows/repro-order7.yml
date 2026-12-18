@@ -6,7 +6,8 @@ on:
     paths: [repro/**, .github/workflows/repro-order7.yml]
 
 env:
-  MODES: stock drop minfree proactive
+  MODES: stock drop
+  FRAG: 85
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -26,7 +27,7 @@ jobs:
           READY: test -f /var/tmp/ready
       - name: Copy the kit
         run: |
-          tar -C repro -cf - order7.c Makefile repro.sh > $RUNNER_TEMP/kit.tar
+          tar -C repro -cf - order7.c frag.c Makefile repro.sh > $RUNNER_TEMP/kit.tar
           cd $W
           $S 'mkdir -p /root/repro && tar -C /root/repro -xf -' < $RUNNER_TEMP/kit.tar
           $S 'cd /root/repro && make -s && ls -l order7.ko'
@@ -38,5 +39,5 @@ jobs:
           # of its own.
           $S 'truncate -s 22G /var/tmp/disk && losetup --direct-io=on -f --show /var/tmp/disk > /var/tmp/loopdev'
           for m in $MODES; do
-            $S "cd /root/repro && sh repro.sh \$(cat /var/tmp/loopdev) $m"
+            $S "cd /root/repro && FRAG=$FRAG sh repro.sh \$(cat /var/tmp/loopdev) $m"
           done
