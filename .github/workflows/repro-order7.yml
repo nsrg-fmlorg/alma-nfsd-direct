@@ -6,7 +6,7 @@ on:
     paths: [repro/**, .github/workflows/repro-order7.yml]
 
 env:
-  MODES: stock drop
+  MODES: ""
   FRAG: 85
 
 concurrency:
@@ -27,7 +27,7 @@ jobs:
           READY: test -f /var/tmp/ready
       - name: Copy the kit
         run: |
-          tar -C repro -cf - order7.c frag.c Makefile repro.sh > $RUNNER_TEMP/kit.tar
+          tar -C repro -cf - order7.c frag.c Makefile repro.sh who-kmalloc256.sh > $RUNNER_TEMP/kit.tar
           cd $W
           $S 'mkdir -p /root/repro && tar -C /root/repro -xf -' < $RUNNER_TEMP/kit.tar
           $S 'cd /root/repro && make -s && ls -l order7.ko'
@@ -41,3 +41,10 @@ jobs:
           for m in $MODES; do
             $S "cd /root/repro && FRAG=$FRAG sh repro.sh \$(cat /var/tmp/loopdev) $m"
           done
+      - name: Check who-kmalloc256.sh
+        timeout-minutes: 15
+        run: |
+          cd $W
+          $S 'dnf -q -y install perf nfs-utils >/dev/null'
+          $S 'mkdir -p /srv/k && exportfs -o rw,no_root_squash,fsid=98 127.0.0.1:/srv/k; systemctl start nfs-server; exportfs -o rw,no_root_squash,fsid=98 127.0.0.1:/srv/k; mkdir -p /mnt/k && mount -t nfs -o vers=4.2 127.0.0.1:/srv/k /mnt/k'
+          $S '(for i in $(seq 200); do dd if=/dev/zero of=/mnt/k/f$i bs=1M count=20 status=none; done) & cd /root/repro && SEC=20 sh who-kmalloc256.sh && head -60 kmalloc256-*.txt; wait'
