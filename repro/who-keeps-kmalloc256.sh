@@ -15,13 +15,13 @@ perf record -q -o "$D/perf.data" -a \
 {
 	echo "# $(hostname -s) $(uname -r) $(date -Is) ${SEC}s"
 	grep -E '^(kmalloc-256|dentry) ' /proc/slabinfo
-	perf script -i "$D/perf.data" -F event,trace,sym 2>/dev/null | awk '
+	perf script -i "$D/perf.data" -F event,trace,ip,sym 2>/dev/null | awk '
 	function flush() { if (cur != "") stk[cur] = st; cur = ""; st = "" }
 	/kmem:kmalloc:/ { flush(); match($0, /ptr=0x[0-9a-f]+/);
 		cur = substr($0, RSTART+4, RLENGTH-4); n = 0; next }
 	/kmem:kfree:/ { flush(); match($0, /ptr=0x[0-9a-f]+/);
 		delete stk[substr($0, RSTART+4, RLENGTH-4)]; next }
-	cur != "" && NF { if (n < 6 && $1 !~ /^kmalloc|^__kmalloc/) { st = st " < " $1; n++ } next }
+	cur != "" && NF { if (n < 6 && $2 !~ /^(kmalloc|__kmalloc)/) { st = st " < " $2; n++ } next }
 	!NF { flush() }
 	END { flush(); for (p in stk) c[stk[p]]++;
 		for (s in c) printf "%8d%s\n", c[s], s }' | sort -rn | head -40
