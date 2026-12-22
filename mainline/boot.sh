@@ -18,7 +18,7 @@ cloud-localds seed.iso user-data meta-data
 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8192 -daemonize \
 	-display none -serial file:$W/serial.log \
 	-drive file=disk.qcow2,if=virtio -drive file=seed.iso,if=virtio,format=raw \
-	-nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22
+	-nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22${FWD:-}
 S="ssh -q -i key -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o ServerAliveInterval=30 root@127.0.0.1"
 ok=""
 for i in $(seq 1 120); do

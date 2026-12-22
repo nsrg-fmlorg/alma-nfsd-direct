@@ -1,0 +1,10 @@
+#cloud-config
+disable_root: false
+ssh_pwauth: false
+ssh_authorized_keys:
+  - @KEY@
+growpart:
+  mode: auto
+runcmd:
+  - dnf -y install gcc make elfutils-libelf-devel nfs-utils xfsprogs util-linux
+  - touch /var/tmp/ready
