@@ -28,7 +28,13 @@ jobs:
           df -h /
       - name: Build
         run: |
-          docker run --rm -v $GITHUB_WORKSPACE:/w -v /mnt:/mnt -e OUT=/w/out \
+          # The spec signs vmlinuz with sha512hmac, which opens an AF_ALG
+          # socket; docker's default seccomp profile refuses it with EPERM.
+          # Try it first: the real call comes an hour into the build.
+          sudo modprobe -a af_alg algif_hash
+          docker run --rm --security-opt seccomp=unconfined almalinux:9 \
+            sh -c 'dnf -y -q install libkcapi-hmaccalc && sha512hmac /etc/os-release'
+          docker run --rm --security-opt seccomp=unconfined -v $GITHUB_WORKSPACE:/w -v /mnt:/mnt -e OUT=/w/out \
             almalinux:9 sh -c 'mkdir -p /mnt/rpmbuild && ln -s /mnt/rpmbuild /root/rpmbuild && sh /w/el96/build-rpm.sh'
       - uses: actions/upload-artifact@v4
         with:
