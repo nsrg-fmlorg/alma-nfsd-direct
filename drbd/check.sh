@@ -44,5 +44,5 @@ mount -t nfs -o vers=4.2 127.0.0.1:/srv/a /mnt/a
 cmp /var/tmp/src /mnt/a/f
 echo "read back over NFS: same"
 # The runner's CPU earns a mitigation notice at boot that says WARNING.
-dmesg | grep -v hw-vuln | grep -iE 'BUG:|WARNING:|Oops|Call Trace' && exit 1
+dmesg | grep -vE 'hw-vuln|RETBleed' | grep -iE 'BUG:|WARNING:|Oops|Call Trace' && exit 1
 echo OK
