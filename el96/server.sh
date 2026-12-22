@@ -22,6 +22,7 @@ case $1 in
 setup)
 	uname -r
 	mountpoint -q /sys/kernel/debug || mount -t debugfs none /sys/kernel/debug
+	modprobe nfsd
 	ls $D
 	(cd "$HERE" && make -s)
 	truncate -s $((GB * 2 + 6))G /var/tmp/disk
