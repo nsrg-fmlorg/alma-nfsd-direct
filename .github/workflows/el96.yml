@@ -74,7 +74,7 @@ jobs:
           sleep 30
           for i in $(seq 1 60); do $S 'uname -r | grep -q nfsddirect' && break; sleep 10; done
           $S 'uname -r; cat /proc/cmdline; free -m; rpm -q kernel-core'
-          $S 'uname -r | grep -q 5.14.0-570.23.1.nfsddirect1.el9_6.x86_64'
+          $S 'uname -r | grep -qx 5.14.0-570.23.1.nfsddirect1.el9.x86_64'
       - name: Set up the export
         run: |
           cd $W
