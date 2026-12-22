@@ -1,0 +1,15 @@
+[Unit]
+Description=Serve NFS READ and WRITE with direct I/O
+ConditionKernelVersion=*nfsddirect*
+After=sys-kernel-debug.mount
+Before=pacemaker.service nfs-server.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/modprobe nfsd
+ExecStart=/bin/sh -c 'echo 2 > /sys/kernel/debug/nfsd/io_cache_read'
+ExecStart=/bin/sh -c 'echo 2 > /sys/kernel/debug/nfsd/io_cache_write'
+
+[Install]
+WantedBy=multi-user.target
