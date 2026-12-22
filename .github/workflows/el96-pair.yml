@@ -1,0 +1,53 @@
+name: DRBD pair across the stock and nfsd direct I/O kernels
+
+on:
+  push:
+    branches: [el96-rpm]
+    paths: ['pair/**', '.github/workflows/el96-pair.yml']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rpms
+          path: rpms
+          run-id: 50975075657
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: drbd-rpm
+          path: ours
+          run-id: 50987915076
+          github-token: ${{ github.token }}
+      - name: Build the stock kmod-drbd
+        run: docker run --rm -v $GITHUB_WORKSPACE:/w almalinux:9 sh /w/reuse/build.sh
+      - name: Boot AlmaLinux 9
+        run: sh mainline/boot.sh
+        env:
+          IMG: https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/AlmaLinux-9-GenericCloud-latest.x86_64.qcow2
+          UD: el96/user-data
+          READY: test -f /var/tmp/ready
+      - name: Install both kernels and the tools
+        run: |
+          cd $W
+          C="scp -q -i key -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+          K=5.14.0-570.23.1.nfsddirect1.el9.x86_64
+          G=$GITHUB_WORKSPACE
+          $S 'mkdir -p /root/rpms'
+          for p in kernel kernel-core kernel-modules-core kernel-modules; do $C $G/rpms/$p-$K.rpm root@127.0.0.1:/root/rpms/; done
+          $C $G/out/*.rpm $(find $G/ours -name '*.x86_64.rpm') $G/pair/*.sh root@127.0.0.1:/root/rpms/
+          $S 'sh -eux /root/rpms/prep.sh'
+      - name: Two nodes
+        timeout-minutes: 25
+        run: bash $GITHUB_WORKSPACE/pair/run.sh
+      - name: Consoles
+        if: failure()
+        run: tail -n 60 $W/n1.log $W/n2.log
