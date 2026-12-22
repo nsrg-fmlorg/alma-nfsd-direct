@@ -2,7 +2,7 @@
 set -eux
 K=5.14.0-570.23.1.el9_6.x86_64
 V=https://vault.almalinux.org/9.6
-dnf -y -q install rpm-build gcc make patch diffutils perl-interpreter kernel-rpm-macros kmod elfutils-libelf-devel
+dnf -y -q install rpm-build gcc make patch diffutils perl-interpreter kernel-rpm-macros kernel-abi-stablelists cpio kmod elfutils-libelf-devel
 dnf -y -q install $V/AppStream/x86_64/os/Packages/kernel-devel-$K.rpm
 mkdir -p /lib/modules/$K /w/out
 [ -e /lib/modules/$K/build ] || ln -s /usr/src/kernels/$K /lib/modules/$K/build
