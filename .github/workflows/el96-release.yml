@@ -1,0 +1,36 @@
+name: Publish the AlmaLinux 9.6 RPMs
+
+on:
+  push:
+    branches: [el96-rpm]
+    paths: ['release/el96.md', '.github/workflows/el96-release.yml']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: el9.6-570.23.1-nfsddirect1
+      K: 5.14.0-570.23.1.nfsddirect1.el9.x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rpms
+          path: rpms
+          run-id: 50975075657
+          github-token: ${{ github.token }}
+      - run: |
+          cd rpms
+          F=
+          for p in kernel kernel-core kernel-modules-core kernel-modules kernel-modules-extra kernel-devel; do F="$F $p-$K.rpm"; done
+          sha256sum $F | tee SHA256SUMS
+          gh release view $TAG >/dev/null 2>&1 ||
+            gh release create $TAG --target ${{ github.sha }} --prerelease --title "AlmaLinux 9.6 kernel 570.23.1 with nfsd direct I/O" -F ../release/el96.md
+          gh release edit $TAG -F ../release/el96.md
+          gh release upload $TAG --clobber $F SHA256SUMS
