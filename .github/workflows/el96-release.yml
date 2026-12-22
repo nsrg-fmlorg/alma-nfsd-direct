@@ -25,10 +25,17 @@ jobs:
           path: rpms
           run-id: 50975075657
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: drbd-rpm
+          path: rpms
+          run-id: 50987915076
+          github-token: ${{ github.token }}
       - run: |
           cd rpms
           F=
           for p in kernel kernel-core kernel-modules-core kernel-modules kernel-modules-extra kernel-devel; do F="$F $p-$K.rpm"; done
+          F="$F $(echo nfsd-direct-drbd-*.rpm)"
           sha256sum $F | tee SHA256SUMS
           gh release view $TAG >/dev/null 2>&1 ||
             gh release create $TAG --target ${{ github.sha }} --prerelease --title "AlmaLinux 9.6 kernel 570.23.1 with nfsd direct I/O" -F ../release/el96.md
