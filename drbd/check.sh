@@ -1,8 +1,17 @@
 # One DRBD node without its peer, LVM and XFS on top, exported over NFS.
 uname -r
 cat /sys/kernel/debug/nfsd/io_cache_read /sys/kernel/debug/nfsd/io_cache_write
-dnf -y -q install elrepo-release || dnf -y -q install https://www.elrepo.org/elrepo-release-9.el9.elrepo.noarch.rpm
-dnf -y -q install drbd9x-utils lvm2 nfs-utils
+modinfo drbd | grep -E '^(filename|version|vermagic)'
+timeout 300 dnf -y -q install lvm2 nfs-utils gcc-c++ flex make
+cd /root
+curl -fsSLO --retry 3 -m 120 https://pkg.linbit.com/downloads/drbd/utils/drbd-utils-9.31.0.tar.gz
+tar xzf drbd-utils-9.31.0.tar.gz
+(cd drbd-utils-9.31.0 && ./configure --prefix=/usr --localstatedir=/var --sysconfdir=/etc \
+	--without-manual --without-83support --without-84support --without-drbdmon \
+	--without-pacemaker --without-heartbeat --without-windrbd &&
+	make -j4 tools && make install) > utils.log 2>&1 || { tail -40 utils.log; exit 1; }
+mkdir -p /etc/drbd.d /var/lib/drbd
+echo 'include "drbd.d/*.res";' > /etc/drbd.conf
 truncate -s 8G /var/tmp/d
 L=$(losetup --direct-io=on -f --show /var/tmp/d)
 cat > /etc/drbd.d/r0.res <<R

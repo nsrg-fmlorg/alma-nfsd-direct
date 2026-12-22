@@ -21,21 +21,33 @@ jobs:
           path: rpms
           run-id: 50975075657
           github-token: ${{ github.token }}
+      - name: Build the RPM
+        run: |
+          docker run --rm -v $GITHUB_WORKSPACE:/w almalinux:9 sh /w/drbd/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drbd-rpm
+          path: out/*.rpm
       - name: Boot AlmaLinux 9
         run: sh mainline/boot.sh
         env:
           IMG: https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/AlmaLinux-9-GenericCloud-latest.x86_64.qcow2
           UD: el96/user-data
           READY: test -f /var/tmp/ready
-      - name: Install the kernel, build DRBD for it, reboot
+      - name: Install the RPMs and reboot
         run: |
           cd $W
           C="scp -q -i key -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+          K=5.14.0-570.23.1.nfsddirect1.el9.x86_64
           $S 'mkdir -p /root/rpms'
-          $C $GITHUB_WORKSPACE/rpms/kernel-*.rpm $GITHUB_WORKSPACE/drbd/*.sh $GITHUB_WORKSPACE/drbd/*.service root@127.0.0.1:/root/rpms/
-          $S 'sh -eux /root/rpms/install.sh'
+          for p in kernel kernel-core kernel-modules-core kernel-modules; do $C $GITHUB_WORKSPACE/rpms/$p-$K.rpm root@127.0.0.1:/root/rpms/; done
+          $C $GITHUB_WORKSPACE/out/*.x86_64.rpm $GITHUB_WORKSPACE/drbd/check.sh root@127.0.0.1:/root/rpms/
+          # The stock kmod-drbd leaves this behind for every kernel.
+          $S 'printf "override drbd * weak-updates/drbd\noverride drbd_transport_tcp * weak-updates/drbd\n" > /etc/depmod.d/drbd.conf'
+          $S 'dnf -y -q install /root/rpms/*.rpm && grubby --default-kernel'
           $S 'systemctl reboot' || true
-          sleep 30
+          sleep 20
           for i in $(seq 1 30); do $S 'uname -r | grep -q nfsddirect' && break; sleep 5; done
       - name: Use it
-        run: cd $W && $S 'sh -eux /root/rpms/check.sh'
+        timeout-minutes: 10
+        run: cd $W && $S 'timeout 540 sh -eux /root/rpms/check.sh'
